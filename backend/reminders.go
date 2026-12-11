@@ -82,7 +82,7 @@ func (s *store) deliverDue(ctx context.Context, now time.Time, send func(context
 	groups := make(map[string][]item)
 	s.mu.RLock()
 	for _, i := range s.items {
-		if !i.Consumed && i.ExpiryDate <= until && i.Recorder != "" && !strings.HasPrefix(i.Recorder, "@") && !state.Sent[i.Recorder] {
+		if !i.Consumed && i.ExpiryDate != "" && i.ExpiryDate <= until && i.Recorder != "" && !strings.HasPrefix(i.Recorder, "@") && !state.Sent[i.Recorder] {
 			groups[i.Recorder] = append(groups[i.Recorder], i)
 		}
 	}
@@ -105,7 +105,7 @@ func (s *store) deliverDue(ctx context.Context, now time.Time, send func(context
 				lines = append(lines, i.Name+"（"+i.ExpiryDate+"）")
 			}
 		}
-		message := fmt.Sprintf("食品保质期：已过期 %d 批，今天至未来 7 天到期 %d 批。\n%s", overdue, len(items)-overdue, strings.Join(lines, "、"))
+		message := fmt.Sprintf("新鲜记：已过期 %d 批，今天至未来 7 天到期 %d 批。\n%s", overdue, len(items)-overdue, strings.Join(lines, "、"))
 		if len(items) > len(lines) {
 			message += fmt.Sprintf(" 等 %d 批，详情见应用。", len(items))
 		}
@@ -131,7 +131,7 @@ func (s *store) runReminders(ctx context.Context) {
 	defer ticker.Stop()
 	for {
 		if err := s.deliverDue(ctx, time.Now(), send); err != nil && ctx.Err() == nil {
-			log.Printf("食品日期通知：%v", err)
+			log.Printf("新鲜记通知：%v", err)
 		}
 		select {
 		case <-ticker.C:

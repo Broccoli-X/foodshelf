@@ -36,14 +36,20 @@ const maxPhoto = 8 << 20
 const maxPixels = 48_000_000
 
 type item struct {
-	ID             string   `json:"id"`
+	ID             string `json:"id"`
+	CategoryID     string `json:"categoryId"`
+	Revision       int    `json:"revision"`
+	photoFiles     []string
 	Name           string   `json:"name"`
 	ProductionDate string   `json:"productionDate"`
+	PurchaseAmount string   `json:"purchaseAmount"`
+	Source         string   `json:"source"`
 	ShelfLife      int      `json:"shelfLife"`
 	Unit           string   `json:"unit"`
 	ExpiryDate     string   `json:"expiryDate"`
 	Photos         []string `json:"photos"`
 	Consumed       bool     `json:"consumed"`
+	UsedPercent    int      `json:"usedPercent"`
 	CreatedAt      string   `json:"createdAt"`
 	Recorder       string   `json:"recordedBy,omitempty"`
 }
@@ -52,9 +58,18 @@ type store struct {
 	mu                          sync.RWMutex
 	dir, static, prefix, origin string
 	items                       map[string]item
+	categories                  []category
 	lock                        *os.File
 	uploads                     chan struct{}
 	dev                         bool
+}
+
+func newID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b[:]), nil
 }
 
 func validID(id string) bool {
@@ -82,6 +97,10 @@ func openStore(dir, static, prefix, origin string) (*store, error) {
 		return nil, fmt.Errorf("数据目录已被占用，或不支持文件锁: %w", err)
 	}
 	s := &store{dir: dir, static: static, prefix: strings.TrimRight(prefix, "/"), origin: strings.TrimRight(origin, "/"), lock: lock, items: map[string]item{}, uploads: make(chan struct{}, 2)}
+	if err = s.loadCategories(); err != nil {
+		lock.Close()
+		return nil, err
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		lock.Close()
@@ -92,10 +111,27 @@ func openStore(dir, static, prefix, origin string) (*store, error) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, d.Name(), "item.json"))
-		var i item
-		if err != nil || json.Unmarshal(b, &i) != nil || i.ID != d.Name() {
+		var row diskItem
+		if err != nil || json.Unmarshal(b, &row) != nil || row.ID != d.Name() {
 			lock.Close()
-			return nil, fmt.Errorf("无法读取食品记录 %s", d.Name())
+			return nil, fmt.Errorf("无法读取物品记录 %s", d.Name())
+		}
+		i := row.item
+		if i.CategoryID == "" {
+			i.CategoryID = uncategorized
+		}
+		if i.UsedPercent < 0 || i.UsedPercent > 100 {
+			lock.Close()
+			return nil, fmt.Errorf("物品 %s 的使用进度无效", i.ID)
+		}
+		if i.Consumed { // Legacy records only stored this boolean.
+			i.UsedPercent = 100
+		}
+		i.Consumed = i.UsedPercent == 100
+		i.photoFiles = row.PhotoFiles
+		if !i.validPhotoFiles() {
+			lock.Close()
+			return nil, fmt.Errorf("物品 %s 的照片索引无效", i.ID)
 		}
 		s.items[i.ID] = i
 	}
@@ -107,8 +143,11 @@ func dateAfter(date string, count int, unit string) (string, error) {
 	if err != nil || t.Year() < 1 {
 		return "", errors.New("请输入有效的生产日期")
 	}
-	if count < 1 || count > 9999 {
-		return "", errors.New("保质期须为 1 至 9999 的整数")
+	if count == 0 {
+		return "", nil
+	}
+	if count < 0 || count > 9999 {
+		return "", errors.New("有效期须为 1 至 9999 的整数，或留空")
 	}
 	switch unit {
 	case "days":
@@ -126,7 +165,7 @@ func dateAfter(date string, count int, unit string) (string, error) {
 		}
 		t = first.AddDate(0, 0, day-1)
 	default:
-		return "", errors.New("保质期单位须为天、月或年")
+		return "", errors.New("有效期单位须为天、月或年")
 	}
 	if t.Year() > 9999 {
 		return "", errors.New("推算的到期日期超出可录入范围")
@@ -169,7 +208,11 @@ func (s *store) allowWrite(r *http.Request) bool {
 		return true
 	}
 	u, err := url.Parse(raw)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.User == nil && u.Path == "" && u.RawQuery == "" && u.Fragment == "" && strings.EqualFold(u.Host, r.Host)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || !strings.EqualFold(u.Host, r.Host) {
+		return false
+	}
+	// A direct development preview has no gateway terminating TLS.
+	return !s.dev || (u.Scheme == "https") == (r.TLS != nil)
 }
 
 func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -199,7 +242,7 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if r.Method == "POST" && !s.allowWrite(r) {
+	if (r.Method == "POST" || r.Method == "PUT") && !s.allowWrite(r) {
 		fail(w, 403, "请在本应用页面内提交")
 		return
 	}
@@ -223,17 +266,25 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				if items[a].ExpiryDate == items[b].ExpiryDate {
 					return items[a].CreatedAt > items[b].CreatedAt
 				}
+				if items[a].ExpiryDate == "" || items[b].ExpiryDate == "" {
+					return items[b].ExpiryDate == ""
+				}
 				return items[a].ExpiryDate < items[b].ExpiryDate
 			})
 			jsonReply(w, 200, map[string]any{"items": items})
 		case "POST":
-			s.create(w, r)
+			s.writeItem(w, r, "")
 		default:
 			method(w, "GET, POST")
 		}
 	default:
 		if strings.HasPrefix(p, "/api/") {
-			s.itemRoute(w, r, strings.Split(strings.TrimPrefix(p, "/api/"), "/"))
+			parts := strings.Split(strings.TrimPrefix(p, "/api/"), "/")
+			if parts[0] == "categories" {
+				s.categoryRoute(w, r, parts)
+			} else {
+				s.itemRoute(w, r, parts)
+			}
 			return
 		}
 		if r.Method != "GET" && r.Method != "HEAD" {
@@ -348,8 +399,31 @@ func saveFile(name string, b []byte) error {
 	return os.Rename(f.Name(), name)
 }
 
+type diskItem struct {
+	item
+	PhotoFiles []string `json:"photoFiles,omitempty"`
+}
+
+// Pre-edit records always named their files photo-0 and photo-1.
+func (i item) photoFile(n int) string {
+	if len(i.photoFiles) == 0 {
+		return "photo-" + strconv.Itoa(n)
+	}
+	return i.photoFiles[n]
+}
+func (i item) validPhotoFiles() bool {
+	if len(i.Photos) > 2 || (len(i.photoFiles) != 0 && len(i.photoFiles) != len(i.Photos)) {
+		return false
+	}
+	for _, name := range i.photoFiles {
+		if name != "photo-0" && name != "photo-1" && !(strings.HasPrefix(name, "photo-") && validID(strings.TrimPrefix(name, "photo-"))) {
+			return false
+		}
+	}
+	return true
+}
 func saveMeta(dir string, i item) error {
-	b, err := json.Marshal(i)
+	b, err := json.Marshal(diskItem{item: i, PhotoFiles: i.photoFiles})
 	if err != nil {
 		return err
 	}
@@ -374,158 +448,29 @@ func recorder(r *http.Request) string {
 	return name
 }
 
-func (s *store) create(w http.ResponseWriter, r *http.Request) {
-	username := recorder(r)
-	if !s.dev && username == "" {
-		fail(w, http.StatusUnauthorized, "未取得有效的绿联账号名，无法为这条食品设置提醒。请从 NAS 桌面重新打开应用。")
-		return
-	}
-	select {
-	case s.uploads <- struct{}{}:
-		defer func() { <-s.uploads }()
-	default:
-		fail(w, 429, "正在处理其他照片，请稍后重试")
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 2*maxPhoto+128*1024)
-	mr, err := r.MultipartReader()
-	if err != nil {
-		fail(w, 400, "请使用表单提交食品信息")
-		return
-	}
-	idBytes := make([]byte, 16)
-	if _, err := rand.Read(idBytes); err != nil {
-		internal(w, err)
-		return
-	}
-	i := item{ID: hex.EncodeToString(idBytes), Recorder: username, Photos: []string{}, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	dir, err := os.MkdirTemp(s.dir, ".incoming-")
-	if err != nil {
-		internal(w, err)
-		return
-	}
-	defer os.RemoveAll(dir)
-	values := map[string]string{}
-	for {
-		part, err := mr.NextPart()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			fail(w, 400, "表单不完整或超过大小限制")
-			return
-		}
-		key := part.FormName()
-		if key == "photos" {
-			if len(i.Photos) >= 2 {
-				fail(w, 400, "每个食品最多可上传两张照片")
-				return
-			}
-			b, err := readLimited(part, maxPhoto)
-			if err != nil {
-				fail(w, 413, "单张照片不能超过 8 MiB")
-				return
-			}
-			if len(b) == 0 && part.FileName() == "" {
-				continue
-			} // An empty browser file input.
-			if !validPhoto(b) {
-				fail(w, 400, "请上传有效的 JPEG、PNG 或静态 WebP 照片，最多 4800 万像素")
-				return
-			}
-			n := strconv.Itoa(len(i.Photos))
-			if err = saveFile(filepath.Join(dir, "photo-"+n), b); err != nil {
-				internal(w, err)
-				return
-			}
-			i.Photos = append(i.Photos, "api/items/"+i.ID+"/photos/"+n)
-			continue
-		}
-		switch key {
-		case "name", "productionDate", "shelfLife", "unit":
-		default:
-			fail(w, 400, "表单包含未知字段")
-			return
-		}
-		if _, present := values[key]; present {
-			fail(w, 400, "表单字段重复")
-			return
-		}
-		b, err := readLimited(part, 2048)
-		if err != nil || !utf8.Valid(b) {
-			fail(w, 400, "表单字段过长或编码无效")
-			return
-		}
-		values[key] = strings.TrimSpace(string(b))
-	}
-	i.Name = values["name"]
-	if i.Name == "" || utf8.RuneCountInString(i.Name) > 120 || strings.IndexFunc(i.Name, unicode.IsControl) >= 0 {
-		fail(w, 400, "食品名称须为 1 至 120 个有效字符")
-		return
-	}
-	i.ProductionDate, i.Unit = values["productionDate"], values["unit"]
-	i.ShelfLife, err = strconv.Atoi(values["shelfLife"])
-	if err != nil {
-		fail(w, 400, "保质期须为正整数")
-		return
-	}
-	i.ExpiryDate, err = dateAfter(i.ProductionDate, i.ShelfLife, i.Unit)
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if err = saveMeta(dir, i); err != nil {
-		internal(w, err)
-		return
-	}
-	s.mu.Lock()
-	if err = os.Rename(dir, filepath.Join(s.dir, i.ID)); err == nil {
-		s.items[i.ID] = i
-	}
-	s.mu.Unlock()
-	if err != nil {
-		internal(w, err)
-		return
-	}
-	jsonReply(w, 201, map[string]any{"item": i})
-}
-
 func (s *store) itemRoute(w http.ResponseWriter, r *http.Request, parts []string) {
-	if len(parts) < 3 || parts[0] != "items" || !validID(parts[1]) {
+	if len(parts) < 2 || parts[0] != "items" || !validID(parts[1]) {
 		fail(w, 404, "未找到资源")
 		return
 	}
 	id := parts[1]
+	if len(parts) == 2 {
+		if r.Method != "PUT" {
+			method(w, "PUT")
+			return
+		}
+		s.writeItem(w, r, id)
+		return
+	}
+	if len(parts) == 4 && parts[2] == "photos" {
+		s.servePhoto(w, r, id, parts[3])
+		return
+	}
 	s.mu.RLock()
 	i, ok := s.items[id]
 	s.mu.RUnlock()
 	if !ok {
-		fail(w, 404, "未找到这条食品记录")
-		return
-	}
-	if len(parts) == 4 && parts[2] == "photos" {
-		if r.Method != "GET" && r.Method != "HEAD" {
-			method(w, "GET, HEAD")
-			return
-		}
-		n, err := strconv.Atoi(parts[3])
-		if err != nil || n < 0 || n >= len(i.Photos) || strconv.Itoa(n) != parts[3] {
-			fail(w, 404, "未找到照片")
-			return
-		}
-		f, err := os.Open(filepath.Join(s.dir, id, "photo-"+parts[3]))
-		if err != nil {
-			internal(w, err)
-			return
-		}
-		defer f.Close()
-		st, err := f.Stat()
-		if err != nil {
-			internal(w, err)
-			return
-		}
-		w.Header().Set("Cache-Control", "private, max-age=86400")
-		http.ServeContent(w, r, "photo", st.ModTime(), f)
+		fail(w, 404, "未找到这条物品记录")
 		return
 	}
 	if len(parts) != 3 || parts[2] != "consume" {
@@ -541,21 +486,31 @@ func (s *store) itemRoute(w http.ResponseWriter, r *http.Request, parts []string
 		fail(w, 400, "请求内容超出限制")
 		return
 	}
-	consumed := true
+	usedPercent := 100
 	if len(bytes.TrimSpace(b)) > 0 {
 		var action struct {
-			Consumed *bool `json:"consumed"`
+			Consumed    *bool `json:"consumed"`
+			UsedPercent *int  `json:"usedPercent"`
 		}
-		if json.Unmarshal(b, &action) != nil || action.Consumed == nil {
-			fail(w, 400, "请用布尔值指定已吃完状态")
+		if json.Unmarshal(b, &action) != nil || (action.Consumed == nil && action.UsedPercent == nil) {
+			fail(w, 400, "请提供 0 至 100 的整数使用进度，或用布尔值指定已用完状态")
 			return
 		}
-		consumed = *action.Consumed
+		if action.UsedPercent != nil {
+			usedPercent = *action.UsedPercent
+			if usedPercent < 0 || usedPercent > 100 || (action.Consumed != nil && *action.Consumed != (usedPercent == 100)) {
+				fail(w, 400, "使用进度须为 0 至 100 的整数，达到 100 时为已用完")
+				return
+			}
+		} else if !*action.Consumed {
+			usedPercent = 0
+		}
 	}
 	s.mu.Lock()
 	i = s.items[id]
-	if i.Consumed != consumed {
-		i.Consumed = consumed
+	if i.UsedPercent != usedPercent {
+		i.UsedPercent = usedPercent
+		i.Consumed = usedPercent == 100
 		if err = saveMeta(filepath.Join(s.dir, id), i); err == nil {
 			s.items[id] = i
 		}
@@ -582,7 +537,7 @@ func main() {
 	static := flag.String("static", env("STATIC_DIR", ""), "网页资源目录")
 	host := flag.String("host", env("HOST", "127.0.0.1"), "监听地址")
 	port := flag.String("port", env("PORT", "8090"), "监听端口")
-	prefix := flag.String("prefix", env("BASE_PATH", ""), "应用路径前缀，例如 /food/")
+	prefix := flag.String("prefix", env("BASE_PATH", ""), "应用路径前缀，例如 /fresh/")
 	origin := flag.String("origin", env("PUBLIC_ORIGIN", ""), "反向代理对外提供的完整 origin")
 	dev := flag.Bool("dev", false, "仅限回环地址的无登录开发预览")
 	flag.Parse()

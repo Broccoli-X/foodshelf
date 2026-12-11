@@ -25,12 +25,15 @@ func TestExpiry(t *testing.T) {
 		{"2024-02-29", 1, "years", "2025-02-28"}, {"2024-02-28", 1, "days", "2024-02-29"},
 		{"2026-12-31", 1, "days", "2027-01-01"}, {"2026-10-31", 3, "months", "2027-01-31"},
 		{"2025-02-29", 1, "years", ""}, {"0000-01-01", 1, "days", ""}, {"9999-12-31", 1, "days", ""},
-		{"2026-01-01", 0, "months", ""}, {"2026-01-01", 1, "weeks", ""},
+		{"2026-01-01", -1, "months", ""}, {"2026-01-01", 1, "weeks", ""},
 	} {
 		got, err := dateAfter(v.start, v.count, v.unit)
 		if got != v.want || (err == nil) != (v.want != "") {
 			t.Errorf("%+v: got %q, err %v", v, got, err)
 		}
+	}
+	if date, err := dateAfter("2026-01-01", 0, "months"); err != nil || date != "" {
+		t.Fatalf("no shelf life: got %q, %v", date, err)
 	}
 }
 

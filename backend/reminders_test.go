@@ -16,14 +16,16 @@ import (
 func TestDailyExpiryDigest(t *testing.T) {
 	dir := t.TempDir()
 	records := map[string]item{
-		"1": {Name: "过期牛奶", Recorder: "小林", ExpiryDate: "2026-12-10"},
-		"2": {Name: "今日豆腐", Recorder: "小林", ExpiryDate: "2026-12-11"},
-		"3": {Name: "第七天酸奶", Recorder: "小林", ExpiryDate: "2026-12-18"},
-		"4": {Name: "第八天饮料", Recorder: "小林", ExpiryDate: "2026-12-19"},
-		"5": {Name: "吃完的食品", Recorder: "小林", ExpiryDate: "2026-12-10", Consumed: true},
-		"6": {Name: "第二位家人", Recorder: "mei", ExpiryDate: "2026-12-18"},
-		"7": {Name: "无账号", ExpiryDate: "2026-12-18"},
-		"8": {Name: "系统收件人", Recorder: "@all", ExpiryDate: "2026-12-18"},
+		"1":  {Name: "过期牛奶", Recorder: "小林", ExpiryDate: "2026-12-10"},
+		"2":  {Name: "今日豆腐", Recorder: "小林", ExpiryDate: "2026-12-11", UsedPercent: 37},
+		"3":  {Name: "第七天酸奶", Recorder: "小林", ExpiryDate: "2026-12-18"},
+		"4":  {Name: "第八天饮料", Recorder: "小林", ExpiryDate: "2026-12-19"},
+		"5":  {Name: "已用完物品", Recorder: "小林", ExpiryDate: "2026-12-10", Consumed: true, UsedPercent: 100},
+		"6":  {Name: "第二位家人", Recorder: "mei", ExpiryDate: "2026-12-18"},
+		"7":  {Name: "无账号", ExpiryDate: "2026-12-18"},
+		"8":  {Name: "系统收件人", Recorder: "@all", ExpiryDate: "2026-12-18"},
+		"9":  {Name: "无有效期物品", Recorder: "小林"},
+		"10": {Name: "无有效期无须通知", Recorder: "另一位家人"},
 	}
 	s := &store{dir: dir, items: records}
 	now := time.Date(2026, 12, 11, 1, 0, 0, 0, time.UTC) // 09:00 in Shanghai
@@ -55,7 +57,7 @@ func TestDailyExpiryDigest(t *testing.T) {
 			t.Errorf("missing %q in %q", want, lin)
 		}
 	}
-	for _, absent := range []string{"第八天饮料", "吃完的食品", "第二位家人", "无账号", "系统收件人"} {
+	for _, absent := range []string{"第八天饮料", "已用完物品", "第二位家人", "无账号", "系统收件人", "无有效期物品"} {
 		if strings.Contains(lin, absent) {
 			t.Errorf("unexpected %q in %q", absent, lin)
 		}

@@ -8,7 +8,7 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 dest=${1:-"$root/dist"}
-build_number=${BUILD_NUMBER:-1}
+build_number=${BUILD_NUMBER:-3}
 mkdir -p "$dest"
 dest=$(cd "$dest" && pwd)
 stage=$(mktemp -d)
@@ -23,7 +23,7 @@ exe="$stage/rootfs_amd64/bin/food-shelf"
 if [ -n "${FOOD_SHELF_BINARY:-}" ]; then
     cp "$FOOD_SHELF_BINARY" "$exe"
 else
-    (cd "$root/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GO111MODULE=off go build -trimpath -o "$exe" .)
+    (cd "$root/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GO111MODULE=off go build -trimpath -ldflags='-s -w' -o "$exe" .)
 fi
 # Ignore restrictive umasks on a developer workstation or CI runner.
 chmod 0755 "$stage/rootfs_amd64" "$stage/rootfs_amd64/bin" "$exe" "$stage/rootfs_common" "$stage/rootfs_common/www"

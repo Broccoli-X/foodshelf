@@ -1,6 +1,6 @@
 spec_version: "2.1"
 app_id: com.local.foodshelf
-version: "1.0.0"
+version: "1.2.0"
 support_arch:
   - amd64
 product_series:
@@ -25,10 +25,10 @@ tag_types:
 depend_fw_version: "1.20.0.0000"
 i18n:
   zh-CN:
-    name: 食品保质期
-    description: 记录食品的生产日期和保质期，查看库存，并在临期时接收提醒。
+    name: 新鲜记
+    description: 按类别管理食品和其他物品，记录生产日期与保质期，到期前接收提醒。
     author: 个人应用
   en-US:
-    name: Food Shelf
-    description: Track food, shelf life and upcoming expiry dates.
+    name: Fresh Journal
+    description: Organize food and household items by category, track shelf life, and get expiry reminders.
     author: Personal application
