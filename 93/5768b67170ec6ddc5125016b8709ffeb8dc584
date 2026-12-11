@@ -1,37 +1,48 @@
-README.md
-  s_d4c75293fbc34c::t_38983ec981526b 15-18,34,61
-backend/item_edit.go
-  s_d4c75293fbc34c::t_38983ec981526b 174,178-182
-deploy/web/build.sh
-  s_d4c75293fbc34c::t_38983ec981526b 1-28
-backend/main.go
-  s_d4c75293fbc34c::t_38983ec981526b 1-178
-deploy/web/compose.bridge.yaml
-  s_d4c75293fbc34c::t_38983ec981526b 1-25
-backend/web_store_test.go
-  s_d4c75293fbc34c::t_38983ec981526b 1-297
 deploy/web/Dockerfile
-  s_d4c75293fbc34c::t_38983ec981526b 1-6
-package/build.sh
-  s_d4c75293fbc34c::t_38983ec981526b 11
+  s_d4c75293fbc34c::t_143be9e64081dd 1-6
+backend/main.go
+  s_d4c75293fbc34c::t_ec12ff52c615f4 1-178
 backend/web_auth_test.go
-  s_d4c75293fbc34c::t_38983ec981526b 1-220
-web/app.js
-  s_d4c75293fbc34c::t_38983ec981526b 703
-backend/server.go
-  s_d4c75293fbc34c::t_38983ec981526b 215,217-220,222-223,226,228-240,243,258-266,294,304,308-333,335,462,465-471,474,477,480,491
+  s_d4c75293fbc34c::t_5300e1c866b641 1-150,155-220
+  s_d4c75293fbc34c::t_a1272dc4b9de96 151-154
+backend/item_edit.go
+  s_d4c75293fbc34c::t_ec12ff52c615f4 179-181
+  s_d4c75293fbc34c::t_ee2bb3e3ceffa2 178,182
+  s_d4c75293fbc34c::t_5b7ced6a3c2754 174
+package/build.sh
+  s_d4c75293fbc34c::t_143be9e64081dd 11
+backend/web_store_test.go
+  s_d4c75293fbc34c::t_29e89d17d5259f 1-297
 deploy/web/README.md
-  s_d4c75293fbc34c::t_38983ec981526b 1-35
-backend/web.go
-  s_d4c75293fbc34c::t_38983ec981526b 1-220
-deploy/web/gateway.js
-  s_d4c75293fbc34c::t_38983ec981526b 1-12
+  s_d4c75293fbc34c::t_a790a45caf5100 15-35
+  s_d4c75293fbc34c::t_93b35ed7f439a1 12-14
+  s_d4c75293fbc34c::t_76df393efff13b 1-11
+deploy/web/build.sh
+  s_d4c75293fbc34c::t_143be9e64081dd 1-28
 deploy/web/compose.web.yaml
-  s_d4c75293fbc34c::t_38983ec981526b 1-17
+  s_d4c75293fbc34c::t_db132487feb2e5 11
+  s_d4c75293fbc34c::t_143be9e64081dd 1-10,12-17
+README.md
+  s_d4c75293fbc34c::t_d4c50e2da494e0 15-18,34,61
+backend/server.go
+  s_d4c75293fbc34c::t_ee2bb3e3ceffa2 226,258,261,264,465-471,474,477
+  s_d4c75293fbc34c::t_ec12ff52c615f4 236-238,262-263,462
+  s_d4c75293fbc34c::t_5b7ced6a3c2754 215,217-220,222-223,228-235,239-240,243,259-260,265-266,294,304,308-333,335,480,491
 web/index.html
-  s_d4c75293fbc34c::t_38983ec981526b 8-10,29,39
+  s_d4c75293fbc34c::t_309d6b0106476b 39
+  s_d4c75293fbc34c::t_7677e06a551dbc 8-10,29
+web/app.js
+  s_d4c75293fbc34c::t_309d6b0106476b 703
+deploy/web/gateway.js
+  s_d4c75293fbc34c::t_309d6b0106476b 1-12
+backend/web.go
+  s_d4c75293fbc34c::t_ba9f9873e0d859 1-29,33,37-38,42-58,61-64,68,72-76,80-95,99-116,120-139,146-150,152-158,163,167-177,181,191-193,197,211,219-220
+  s_d4c75293fbc34c::t_ec12ff52c615f4 30-32,34-36,39-41,59-60,65-67,69-71,77-79,96-98,117-119,140-145,151,159-162,164-166,178-180,182-190,194-196,198-210,212-218
 package/project.yaml
-  s_d4c75293fbc34c::t_38983ec981526b 3
+  s_d4c75293fbc34c::t_143be9e64081dd 3
+deploy/web/compose.bridge.yaml
+  s_d4c75293fbc34c::t_db132487feb2e5 12
+  s_d4c75293fbc34c::t_143be9e64081dd 1-11,13-25
 ---
 {
   "schema_version": "authorship/3.0.0",
