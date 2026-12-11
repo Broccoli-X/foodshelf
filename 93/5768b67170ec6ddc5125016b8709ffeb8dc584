@@ -1,0 +1,51 @@
+README.md
+  s_d4c75293fbc34c::t_38983ec981526b 15-18,34,61
+backend/item_edit.go
+  s_d4c75293fbc34c::t_38983ec981526b 174,178-182
+deploy/web/build.sh
+  s_d4c75293fbc34c::t_38983ec981526b 1-28
+backend/main.go
+  s_d4c75293fbc34c::t_38983ec981526b 1-178
+deploy/web/compose.bridge.yaml
+  s_d4c75293fbc34c::t_38983ec981526b 1-25
+backend/web_store_test.go
+  s_d4c75293fbc34c::t_38983ec981526b 1-297
+deploy/web/Dockerfile
+  s_d4c75293fbc34c::t_38983ec981526b 1-6
+package/build.sh
+  s_d4c75293fbc34c::t_38983ec981526b 11
+backend/web_auth_test.go
+  s_d4c75293fbc34c::t_38983ec981526b 1-220
+web/app.js
+  s_d4c75293fbc34c::t_38983ec981526b 703
+backend/server.go
+  s_d4c75293fbc34c::t_38983ec981526b 215,217-220,222-223,226,228-240,243,258-266,294,304,308-333,335,462,465-471,474,477,480,491
+deploy/web/README.md
+  s_d4c75293fbc34c::t_38983ec981526b 1-35
+backend/web.go
+  s_d4c75293fbc34c::t_38983ec981526b 1-220
+deploy/web/gateway.js
+  s_d4c75293fbc34c::t_38983ec981526b 1-12
+deploy/web/compose.web.yaml
+  s_d4c75293fbc34c::t_38983ec981526b 1-17
+web/index.html
+  s_d4c75293fbc34c::t_38983ec981526b 8-10,29,39
+package/project.yaml
+  s_d4c75293fbc34c::t_38983ec981526b 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "935768b67170ec6ddc5125016b8709ffeb8dc584",
+  "prompts": {},
+  "sessions": {
+    "s_d4c75293fbc34c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25dff-1190-7b30-9465-8c5aec0817f0",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <14010796+xlh4909@users.noreply.github.com>"
+    }
+  }
+}
