@@ -700,5 +700,6 @@ document.addEventListener('visibilitychange',() => {
   if (document.visibilityState === 'visible') { render(); void loadItems(); }
 });
 setInterval(() => { if (localDay() !== lastDay) render(); },60000);
+$('.reminder-note').hidden = window.foodNasReminders === false;
 render();
 void loadItems();

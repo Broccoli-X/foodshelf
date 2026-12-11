@@ -8,7 +8,7 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 dest=${1:-"$root/dist"}
-build_number=${BUILD_NUMBER:-3}
+build_number=${BUILD_NUMBER:-4}
 mkdir -p "$dest"
 dest=$(cd "$dest" && pwd)
 stage=$(mktemp -d)

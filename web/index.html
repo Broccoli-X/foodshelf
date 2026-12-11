@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <title>新鲜记</title>
-  <link rel="stylesheet" href="./app.css?v=1.2.0">
-  <script src="./gateway.js" defer></script>
-  <script src="./app.js?v=1.2.0" defer></script>
+  <link rel="stylesheet" href="./app.css?v=1.3.0">
+  <script src="./gateway.js?v=1.3.0" defer></script>
+  <script src="./app.js?v=1.3.0" defer></script>
 </head>
 <body>
   <header class="appbar"><div class="wrap bar-inner">
@@ -26,7 +26,7 @@
       <div class="inventory-head"><div class="list-heading"><h2 id="list-title">物品清单</h2><span id="filter-label" hidden></span></div>
         <div class="segments" role="group" aria-label="库存状态"><button type="button" id="active-tab" aria-pressed="true">在库</button><button type="button" id="done-tab" aria-pressed="false">已用完</button></div>
       </div>
-      <div class="category-bar"><div class="search-box"><svg aria-hidden="true"><use href="./icons.svg?v=1.2.0#search"/></svg><input id="name-search" type="search" aria-label="搜索名称或来源" placeholder="搜索名称或来源" autocomplete="off"></div><label class="visually-hidden" for="category-filter">分类</label><select id="category-filter"><option value="">全部分类</option></select><label class="visually-hidden" for="source-filter">来源</label><select id="source-filter"><option value="">全部来源</option></select><button class="text-button manage-categories" type="button">管理分类</button></div>
+      <div class="category-bar"><div class="search-box"><svg aria-hidden="true"><use href="./icons.svg?v=1.3.0#search"/></svg><input id="name-search" type="search" aria-label="搜索名称或来源" placeholder="搜索名称或来源" autocomplete="off"></div><label class="visually-hidden" for="category-filter">分类</label><select id="category-filter"><option value="">全部分类</option></select><label class="visually-hidden" for="source-filter">来源</label><select id="source-filter"><option value="">全部来源</option></select><button class="text-button manage-categories" type="button">管理分类</button></div>
       <div id="network-error" role="alert" hidden><span id="network-message"></span><button type="button" id="retry">重试</button></div>
       <div class="tablehead" aria-hidden="true"><div class="table-fields"><span>物品</span><span>到期日期</span><span>购入金额</span><span>状态</span></div><span>操作</span></div>
       <div id="list" aria-live="polite" aria-busy="true"></div>
@@ -36,7 +36,7 @@
         <button type="button" id="empty-action" class="quiet">新增物品</button>
       </div>
     </section>
-    <p class="reminder-note">每天 09:00 起，向录入账号发送当日临期与过期汇总。</p>
+    <p class="reminder-note" hidden>每天 09:00 起，向录入账号发送当日临期与过期汇总。</p>
   </main>
   <dialog id="add-dialog" aria-labelledby="add-title">
     <div class="modal-head"><h2 id="add-title">新增物品</h2><button type="button" class="iconbtn close-dialog" aria-label="关闭物品表单"><svg aria-hidden="true"><use href="./icons.svg#x"/></svg></button></div>

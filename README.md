@@ -12,6 +12,10 @@
 
 [绿联开发者授权说明](https://developer.ugnas.com/cn/doc/backend/quick-start/prepare.html) · [绿联手动安装说明](https://developer.ugnas.com/cn/doc/backend/quick-start/testing.html)
 
+## 独立部署网页版
+
+在绿联 Docker 中导入离线镜像，即可通过浏览器访问。独立模式将数据保存在 Docker 项目的 `./data`。如果已在桌面版录入，请覆盖升级桌面版至 1.3.0.0004 后选择共享模式。此模式直接使用桌面应用的数据，两个入口的清单和照片同步可见。两种模式都只需一个容器。[网页版部署与备份说明](deploy/web/README.md)
+
 ## 物品与分类
 
 - 点击「新增物品」，输入物品名称即可保存。生产日期默认当天，可以按包装上的日期修改。保质期选填，支持天、月、年。
@@ -27,7 +31,7 @@
 
 - 预计到期日按生产日期加保质期计算。例如，2024 年 1 月 31 日加 1 个月为 2 月 29 日。
 - 具有应用访问权限的绿联账号共用一份清单。每天北京时间 09:00 起，后台每五分钟检查一次，将已过期和未来七天内到期的在库物品汇总通知各自的录入账号。只有填写保质期的在库物品会产生到期提醒。每个账号每天最多收到一份正常送达的汇总。发送提醒时，NAS 和应用后台需运行。
-- 物品记录、分类、原始照片及提醒发送状态保存在系统指定的应用数据目录 `UGAPP_DATA_DIR`。
+- 物品记录、分类、原始照片及提醒发送状态保存在系统指定的应用数据目录 `UGAPP_DATA_DIR`。桌面版的固定入口是 `/var/packages/com.local.foodshelf/data`，例如装在存储空间 1 时指向 `/volume1/@appdata/com.local.foodshelf`。[绿联应用目录说明](https://developer.ugnas.com/cn/doc/backend/application/install-directory.html)
 
 ## 本地开发
 
@@ -54,4 +58,4 @@
 sh package/build.sh ./dist
 ```
 
-当前版本为 1.2.0，默认构建号为 0003。发布更新时可通过 `BUILD_NUMBER=4 sh package/build.sh ./dist` 将构建号递增。应用标识为 `com.local.foodshelf`。
+当前版本为 1.3.0，默认构建号为 0004。发布更新时可通过 `BUILD_NUMBER=5 sh package/build.sh ./dist` 将构建号递增。应用标识为 `com.local.foodshelf`。

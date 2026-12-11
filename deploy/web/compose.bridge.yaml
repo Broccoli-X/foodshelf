@@ -1,0 +1,25 @@
+services:
+  freshjournal:
+    image: freshjournal:1.3.0
+    pull_policy: never
+    restart: unless-stopped
+    command: ["-mode", "bridge", "-host", "0.0.0.0", "-port", "8090", "-static", "/www", "-socket", "/bridge/backend.sock"]
+    ports:
+      - "8091:8090"
+    environment:
+      FRESH_WEB_USER: "${FRESH_WEB_USER:-fresh}"
+      FRESH_WEB_PASSWORD: "${FRESH_WEB_PASSWORD:?请设置 FRESH_WEB_PASSWORD}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      FRESH_NAS_NOTIFY_USER: "${FRESH_NAS_NOTIFY_USER:-}"
+    volumes:
+      - type: bind
+        source: "${FRESH_BRIDGE_DIR:-/var/packages/com.local.foodshelf/data/web-bridge}"
+        target: /bridge
+        read_only: true
+        bind:
+          create_host_path: false
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]

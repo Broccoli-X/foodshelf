@@ -1,0 +1,17 @@
+services:
+  freshjournal:
+    image: freshjournal:1.3.0
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "8091:8090"
+    environment:
+      FRESH_WEB_USER: "${FRESH_WEB_USER:-fresh}"
+      FRESH_WEB_PASSWORD: "${FRESH_WEB_PASSWORD:?请设置 FRESH_WEB_PASSWORD}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+    volumes:
+      - ./data:/data
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]

@@ -171,12 +171,15 @@ func purchaseAmount(value string) (string, error) {
 	return whole + "." + (fraction + "00")[:2], nil
 }
 
-func (s *store) writeItem(w http.ResponseWriter, r *http.Request, id string) {
+func (s *store) writeItem(w http.ResponseWriter, r *http.Request, id string, actor requestActor) {
 	creating := id == ""
 	var previous item
 	if creating {
-		username := recorder(r)
-		if !s.dev && username == "" {
+		username := actor.notificationRecipient
+		if !actor.web {
+			username = recorder(r)
+		}
+		if !actor.web && !s.dev && username == "" {
 			fail(w, 401, "未取得有效的绿联账号名，无法保存物品。请从 NAS 桌面重新打开应用。")
 			return
 		}

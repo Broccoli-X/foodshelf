@@ -1,6 +1,6 @@
 spec_version: "2.1"
 app_id: com.local.foodshelf
-version: "1.2.0"
+version: "1.3.0"
 support_arch:
   - amd64
 product_series:

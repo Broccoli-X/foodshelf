@@ -2,13 +2,11 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -19,7 +17,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/signal"
 	"path"
 	"path/filepath"
 	"sort"
@@ -215,23 +212,35 @@ func (s *store) allowWrite(r *http.Request) bool {
 	return !s.dev || (u.Scheme == "https") == (r.TLS != nil)
 }
 
+func appPath(w http.ResponseWriter, r *http.Request, prefix string) (string, bool) {
+	p := r.URL.Path
+	if prefix != "" {
+		if p == prefix {
+			http.Redirect(w, r, prefix+"/", http.StatusTemporaryRedirect)
+			return "", false
+		}
+		if strings.HasPrefix(p, prefix+"/") {
+			p = strings.TrimPrefix(p, prefix)
+		}
+	}
+	if !strings.HasPrefix(p, "/") || strings.ContainsRune(p, '\\') || (p != "/" && path.Clean(p) != p) {
+		fail(w, 404, "未找到资源")
+		return "", false
+	}
+	return p, true
+}
+
 func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	p := r.URL.Path
-	if s.prefix != "" {
-		if p == s.prefix {
-			http.Redirect(w, r, s.prefix+"/", http.StatusTemporaryRedirect)
-			return
-		}
-		if strings.HasPrefix(p, s.prefix+"/") {
-			p = strings.TrimPrefix(p, s.prefix)
-		}
-	}
-	if strings.ContainsRune(p, '\\') || (p != "/" && path.Clean(p) != p) {
-		fail(w, 404, "未找到资源")
+	p, ok := appPath(w, r, s.prefix)
+	if !ok {
 		return
 	}
-	if strings.HasPrefix(p, "/api/") && strings.TrimSpace(r.Header.Get("Ugreen-User-Id")) == "" {
+	if !strings.HasPrefix(p, "/api/") {
+		serveStatic(w, r, p, s.static)
+		return
+	}
+	if strings.TrimSpace(r.Header.Get("Ugreen-User-Id")) == "" {
 		peer, _, _ := net.SplitHostPort(r.RemoteAddr)
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
@@ -246,6 +255,15 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "请在本应用页面内提交")
 		return
 	}
+	s.serveAPI(w, r, p, requestActor{})
+}
+
+type requestActor struct {
+	web                   bool
+	notificationRecipient string
+}
+
+func (s *store) serveAPI(w http.ResponseWriter, r *http.Request, p string, actor requestActor) {
 	switch p {
 	case "/api/health":
 		if r.Method != "GET" {
@@ -273,7 +291,7 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			})
 			jsonReply(w, 200, map[string]any{"items": items})
 		case "POST":
-			s.writeItem(w, r, "")
+			s.writeItem(w, r, "", actor)
 		default:
 			method(w, "GET, POST")
 		}
@@ -283,34 +301,38 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if parts[0] == "categories" {
 				s.categoryRoute(w, r, parts)
 			} else {
-				s.itemRoute(w, r, parts)
+				s.itemRoute(w, r, parts, actor)
 			}
 			return
 		}
-		if r.Method != "GET" && r.Method != "HEAD" {
-			method(w, "GET, HEAD")
-			return
-		}
-		if s.static == "" {
-			http.NotFound(w, r)
-			return
-		}
-		if p == "/" {
-			p = "/index.html"
-		}
-		file, err := os.Open(filepath.Join(s.static, filepath.FromSlash(p[1:])))
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		defer file.Close()
-		st, err := file.Stat()
-		if err != nil || !st.Mode().IsRegular() {
-			http.NotFound(w, r)
-			return
-		}
-		http.ServeContent(w, r, st.Name(), st.ModTime(), file)
+		fail(w, 404, "未找到资源")
 	}
+}
+
+func serveStatic(w http.ResponseWriter, r *http.Request, p, directory string) {
+	if r.Method != "GET" && r.Method != "HEAD" {
+		method(w, "GET, HEAD")
+		return
+	}
+	if directory == "" {
+		http.NotFound(w, r)
+		return
+	}
+	if p == "/" {
+		p = "/index.html"
+	}
+	file, err := os.Open(filepath.Join(directory, filepath.FromSlash(p[1:])))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer file.Close()
+	st, err := file.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeContent(w, r, st.Name(), st.ModTime(), file)
 }
 
 func readLimited(r io.Reader, n int64) ([]byte, error) {
@@ -437,18 +459,25 @@ func recorder(r *http.Request) string {
 	// Accept native UTF-8, or a single percent-encoding of the gateway header.
 	// Validate the decoded value before it can become a notification recipient.
 	name, err := url.PathUnescape(r.Header.Get("Ugreen-User-Name"))
-	if err != nil || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 64 || name == "" || strings.HasPrefix(name, "@") || strings.HasPrefix(name, "-") {
+	if err != nil || !validRecipient(name) {
 		return ""
-	}
-	for _, ch := range name {
-		if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) && !strings.ContainsRune("._-@", ch) {
-			return ""
-		}
 	}
 	return name
 }
 
-func (s *store) itemRoute(w http.ResponseWriter, r *http.Request, parts []string) {
+func validRecipient(name string) bool {
+	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > 64 || name == "" || strings.HasPrefix(name, "@") || strings.HasPrefix(name, "-") {
+		return false
+	}
+	for _, ch := range name {
+		if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) && !strings.ContainsRune("._-@", ch) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *store) itemRoute(w http.ResponseWriter, r *http.Request, parts []string, actor requestActor) {
 	if len(parts) < 2 || parts[0] != "items" || !validID(parts[1]) {
 		fail(w, 404, "未找到资源")
 		return
@@ -459,7 +488,7 @@ func (s *store) itemRoute(w http.ResponseWriter, r *http.Request, parts []string
 			method(w, "PUT")
 			return
 		}
-		s.writeItem(w, r, id)
+		s.writeItem(w, r, id, actor)
 		return
 	}
 	if len(parts) == 4 && parts[2] == "photos" {
@@ -531,42 +560,3 @@ func env(key, fallback string) string {
 }
 
 func loopback(host string) bool { return host == "localhost" || net.ParseIP(host).IsLoopback() }
-
-func main() {
-	data := flag.String("data", env("UGAPP_DATA_DIR", env("DATA_DIR", "")), "持久数据目录")
-	static := flag.String("static", env("STATIC_DIR", ""), "网页资源目录")
-	host := flag.String("host", env("HOST", "127.0.0.1"), "监听地址")
-	port := flag.String("port", env("PORT", "8090"), "监听端口")
-	prefix := flag.String("prefix", env("BASE_PATH", ""), "应用路径前缀，例如 /fresh/")
-	origin := flag.String("origin", env("PUBLIC_ORIGIN", ""), "反向代理对外提供的完整 origin")
-	dev := flag.Bool("dev", false, "仅限回环地址的无登录开发预览")
-	flag.Parse()
-	if !loopback(*host) {
-		log.Fatal("服务仅允许绑定本机回环地址")
-	}
-	if *data == "" {
-		log.Fatal("必须指定 UGAPP_DATA_DIR、DATA_DIR 或 -data")
-	}
-	s, err := openStore(*data, *static, *prefix, *origin)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer s.lock.Close()
-	s.dev = *dev
-	server := &http.Server{Addr: net.JoinHostPort(*host, *port), Handler: s, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 2 * time.Minute, WriteTimeout: 2 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 65536}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if !*dev {
-		go s.runReminders(ctx)
-	}
-	go func() {
-		<-ctx.Done()
-		end, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = server.Shutdown(end)
-	}()
-	log.Printf("listening on %s", server.Addr)
-	if err = server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatal(err)
-	}
-}
