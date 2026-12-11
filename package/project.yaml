@@ -1,0 +1,34 @@
+spec_version: "2.1"
+app_id: com.local.foodshelf
+version: "1.0.0"
+support_arch:
+  - amd64
+product_series:
+  - nasync
+supports:
+  - pc
+  - app
+start_cmd: bin/food-shelf -host 127.0.0.1
+dynamic_port:
+  - key: http
+    protocol: tcp
+    scope: loopback
+    inject:
+      - type: flag
+        format: "--port={port}"
+proxy_path: api
+permissions:
+  - SYSTEM.POST_NOTIFY
+open_type: inner
+tag_types:
+  - utility
+depend_fw_version: "1.20.0.0000"
+i18n:
+  zh-CN:
+    name: 食品保质期
+    description: 记录食品的生产日期和保质期，查看库存，并在临期时接收提醒。
+    author: 个人应用
+  en-US:
+    name: Food Shelf
+    description: Track food, shelf life and upcoming expiry dates.
+    author: Personal application

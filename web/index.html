@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>食品保质期</title>
+  <link rel="stylesheet" href="./app.css">
+  <script src="./gateway.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="appbar"><div class="wrap bar-inner">
+    <div class="brand"><span class="brand-mark"><svg aria-hidden="true"><use href="./icons.svg#jar"/></svg></span><h1>食品保质期</h1></div>
+    <button id="add" class="primary" type="button"><svg aria-hidden="true"><use href="./icons.svg#plus"/></svg>新增食品</button>
+  </div></header>
+  <main class="wrap">
+    <div class="section-title"><h2>保质期概览</h2><span id="today"></span></div>
+    <div class="overview" aria-label="按到期状态筛选">
+      <button type="button" class="metric overdue" data-filter="expired" aria-pressed="false"><span class="metric-icon"><svg aria-hidden="true"><use href="./icons.svg#alarm"/></svg></span><span class="metric-text">已过期<strong id="expired-count">—</strong></span></button>
+      <button type="button" class="metric soon" data-filter="soon" aria-pressed="false"><span class="metric-icon"><svg aria-hidden="true"><use href="./icons.svg#clock"/></svg></span><span class="metric-text">7 天内到期<strong id="soon-count">—</strong></span></button>
+      <button type="button" class="metric later" data-filter="later" aria-pressed="false"><span class="metric-icon"><svg aria-hidden="true"><use href="./icons.svg#leaf"/></svg></span><span class="metric-text">7 天后到期<strong id="later-count">—</strong></span></button>
+    </div>
+    <section class="inventory" aria-labelledby="list-title">
+      <div class="inventory-head"><div class="list-heading"><h2 id="list-title">食品清单</h2><span id="filter-label" hidden></span></div>
+        <div class="segments" role="group" aria-label="库存状态"><button type="button" id="active-tab" aria-pressed="true">在库</button><button type="button" id="done-tab" aria-pressed="false">已吃完</button></div>
+      </div>
+      <div id="network-error" role="alert" hidden><span id="network-message"></span><button type="button" id="retry">重试</button></div>
+      <div class="tablehead" aria-hidden="true"><span>食品</span><span>到期日期</span><span>状态</span><span></span></div>
+      <div id="list" aria-live="polite" aria-busy="true"></div>
+      <div id="empty" class="empty" hidden>
+        <span class="empty-icon"><svg aria-hidden="true"><use href="./icons.svg#basket"/></svg></span>
+        <h3 id="empty-title">还没有食品</h3><p id="empty-copy">添加第一件食品，开始记录保质期。</p>
+        <button type="button" id="empty-action" class="quiet">新增食品</button>
+      </div>
+    </section>
+    <p class="reminder-note">每天 09:00 起，向录入账号发送当日临期与过期汇总。</p>
+  </main>
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <div class="modal-head"><h2 id="add-title">新增食品</h2><button type="button" class="iconbtn close-dialog" aria-label="关闭新增食品"><svg aria-hidden="true"><use href="./icons.svg#x"/></svg></button></div>
+    <form id="add-form" novalidate>
+      <div class="modal-body">
+        <div class="field"><label for="food-name">食品名</label><input id="food-name" name="name" type="text" placeholder="例如 鲜牛奶" autocomplete="off" required></div>
+        <div class="field"><label for="production-date">生产日期</label><input id="production-date" name="productionDate" type="date" min="0001-01-01" max="9999-12-31" required></div>
+        <div class="field"><label for="shelf-life">保质期</label><div class="period"><input id="shelf-life" type="number" name="shelfLife" inputmode="numeric" min="1" max="9999" step="1" placeholder="时长" required><select id="period-unit" name="unit" aria-label="保质期单位"><option value="days">天</option><option value="months">个月</option><option value="years">年</option></select></div></div>
+        <div id="expiry-preview" class="preview" hidden><svg aria-hidden="true"><use href="./icons.svg#calendar"/></svg><span>预计到期</span><strong id="preview-value"></strong></div>
+        <div class="field photo-field"><div class="label-row"><label for="photo-picker">食品照片 <small>选填</small></label><span id="photo-count">0 / 2</span></div>
+          <div id="photo-list"><button id="photo-add" type="button"><svg aria-hidden="true"><use href="./icons.svg#camera"/></svg>添加照片</button></div>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple id="photo-picker" hidden>
+          <div class="field-hint">可拍包装和生产日期戳，每张最多 8 MB。</div>
+        </div>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="modal-foot"><button type="button" class="secondary close-dialog">取消</button><button type="submit" class="primary" id="save">保存食品</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="modal-head"><h2 id="detail-title">食品详情</h2><button class="iconbtn close-dialog" type="button" aria-label="关闭食品详情"><svg aria-hidden="true"><use href="./icons.svg#x"/></svg></button></div>
+    <div class="modal-body detail">
+      <div class="detail-name"><h3 id="item-name"></h3><span id="item-state"></span></div>
+      <dl class="facts"><div><dt>生产日期</dt><dd id="item-production"></dd></div><div><dt>保质期</dt><dd id="item-life"></dd></div><div><dt>到期日期</dt><dd id="item-expiry"></dd></div></dl>
+      <div id="detail-photos" hidden><h4>食品照片</h4><div id="gallery"></div></div>
+      <p id="detail-error" class="error" role="alert" hidden></p>
+    </div>
+    <div class="modal-foot"><button type="button" class="secondary close-dialog">关闭</button><button type="button" class="primary" id="consume"></button></div>
+  </dialog>
+  <dialog id="image-dialog" aria-labelledby="image-title"><div class="modal-head"><h2 id="image-title">食品照片</h2><button class="iconbtn close-dialog" type="button" aria-label="关闭照片"><svg aria-hidden="true"><use href="./icons.svg#x"/></svg></button></div><div class="lightbox-scroll"><img id="original" alt="食品原图"></div><div class="image-tools"><button type="button" class="secondary" id="zoom" aria-pressed="false">查看原始尺寸</button></div></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

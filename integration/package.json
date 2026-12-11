@@ -1,0 +1,13 @@
+{
+  "name": "food-shelf-gateway",
+  "version": "1.0.0",
+  "description": "食品保质期的绿联桌面认证桥接",
+  "scripts": {
+    "build": "esbuild gateway.mjs --bundle --minify --target=es2020 --format=iife --outfile=../web/gateway.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@ugreen-nas/core": "1.7.42",
+    "esbuild": "0.28.2"
+  }
+}
