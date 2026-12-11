@@ -1,0 +1,51 @@
+backend/reminders.go
+  s_d4c75293fbc34c::t_61d18952ececc8 1-142
+.gitignore
+  s_d4c75293fbc34c::t_61d18952ececc8 1-7
+web/icons.svg
+  s_d4c75293fbc34c::t_61d18952ececc8 1-12
+brand/make_icon.py
+  s_d4c75293fbc34c::t_61d18952ececc8 1-19
+backend/server.go
+  s_d4c75293fbc34c::t_61d18952ececc8 1-617
+integration/package.json
+  s_d4c75293fbc34c::t_61d18952ececc8 1-13
+backend/reminders_test.go
+  s_d4c75293fbc34c::t_61d18952ececc8 1-130
+README.md
+  s_d4c75293fbc34c::t_61d18952ececc8 1-46
+web/app.css
+  s_d4c75293fbc34c::t_61d18952ececc8 1-144
+web/index.html
+  s_d4c75293fbc34c::t_61d18952ececc8 1-70
+package/build.sh
+  s_d4c75293fbc34c::t_61d18952ececc8 1-34
+integration/gateway.mjs
+  s_d4c75293fbc34c::t_61d18952ececc8 1-51
+web/app.js
+  s_d4c75293fbc34c::t_61d18952ececc8 1-411
+backend/server_test.go
+  s_d4c75293fbc34c::t_61d18952ececc8 1-229
+package/project.yaml
+  s_d4c75293fbc34c::t_61d18952ececc8 1-34
+integration/package-lock.json
+  s_d4c75293fbc34c::t_6bb018ecc39165 1-482
+web/gateway.js
+  s_d4c75293fbc34c::t_17ed3d34f331f3 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "e6ff5a803187cf4beaed99ee270cc3688db1f2e6",
+  "prompts": {},
+  "sessions": {
+    "s_d4c75293fbc34c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25dff-1190-7b30-9465-8c5aec0817f0",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "夏礼华 <14010796+xlh4909@users.noreply.github.com>"
+    }
+  }
+}
